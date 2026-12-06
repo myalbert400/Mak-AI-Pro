@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAK AI Pro - Document & AI Suite</title>
+    <!-- SheetJS for real Excel (.xlsx) generation -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --neon-cyan: #00f0ff;
+            --neon-magenta: #f000ff;
+            --bg-dark: #07070e;
+            --card-glass: rgba(18, 20, 34, 0.78);
+            --border-glass: rgba(255, 255, 255, 0.12);
+            --text-main: #f4f6fb;
+            --text-muted: #98a0b8;
+            --user-msg: linear-gradient(135deg, rgba(0, 240, 255, 0.18), rgba(0, 140, 255, 0.14));
+            --ai-msg: rgba(255, 255, 255, 0.06);
+            --danger: #ff3b6b;
+            --success: #00e68a;
+            --excel-green: #107c41;
+            --word-blue: #185abd;
+            --pdf-red: #d9383a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background-image:
+                radial-gradient(circle at 12% 18%, rgba(0, 240, 255, 0.16) 0%, transparent 42%),
+                radial-gradient(circle at 88% 82%, rgba(240, 0, 255, 0.16) 0%, transparent 42%);
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1020px;
+            background: var(--card-glass);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-radius: 26px;
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        header {
+            padding: 16px 26px;
+            border-bottom: 1px solid var(--border-glass);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        header h2 {
+            font-size: 1.6rem;
+            font-weight: 900;
+            letter-spacing: 0.6px;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status-badge {
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 230, 138, 0.4);
+            background: rgba(0, 230, 138, 0.12);
+            color: var(--success);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        .status-badge.offline {
+            border-color: rgba(255, 59, 107, 0.45);
+            background: rgba(255, 59, 107, 0.14);
+            color: var(--danger);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .profile-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 3px 10px 3px 3px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            transition: all 0.2s ease;
+        }
+
+        .profile-wrap:hover {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 240, 255, 0.08);
+        }
+
+        .profile-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--neon-cyan);
+        }
+
+        .profile-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            padding: 8px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.84rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.13);
+            border-color: var(--neon-cyan);
+            transform: translateY(-1px);
+        }
+
+        .icon-btn.danger {
+            color: var(--danger);
+            border-color: rgba(255, 59, 107, 0.3);
+        }
+
+        select.voice-ctrl {
+            background: #141828;
+            color: var(--text-main);
+            border: 1px solid var(--border-glass);
+            padding: 8px 10px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            max-width: 185px;
+        }
+
+        /* Dashboard Strip */
+        .dashboard-strip {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(110px, 1fr)) minmax(180px, 1.35fr);
+            gap: 12px;
+            padding: 14px 26px 0 26px;
+        }
+
+        @media (max-width: 820px) {
+            .dashboard-strip { grid-template-columns: repeat(2, 1fr); }
+            .chart-card { grid-column: span 2; }
+        }
+
+        .stat-card, .chart-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: 800;
+        }
+
+        .stat-sub {
+            font-size: 0.72rem;
+            color: var(--neon-cyan);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .chart-svg {
+            width: 100%;
+            height: 40px;
+        }
+
+        /* Mode Tabs */
+        .mode-tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 6px;
+            margin: 14px 26px 0 26px;
+            border-radius: 16px;
+            border: 1px solid var(--border-glass);
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 10px 12px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            background: transparent;
+            color: var(--text-muted);
+            font-weight: 700;
+            font-size: 0.85rem;
+            transition: all 0.25s ease;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(240, 0, 255, 0.2));
+            color: var(--text-main);
+            border-color: rgba(0, 240, 255, 0.55);
+            box-shadow: 0 4px 16px rgba(0, 240, 255, 0.15);
+        }
+
+        #chatbox, #recordsPanel, #docPanel {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        #recordsPanel, #docPanel {
+            display: none;
+        }
+
+        /* Document Organizer Panel */
+        .doc-upload-box {
+            border: 2px dashed rgba(0, 240, 255, 0.45);
+            background: rgba(0, 240, 255, 0.05);
+            border-radius: 18px;
+            padding: 22px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .doc-upload-box:hover {
+            background: rgba(0, 240, 255, 0.1);
+            border-color: var(--neon-cyan);
+        }
+
+        .doc-badges {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .fmt-badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-glass);
+        }
+
+        .doc-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .doc-controls input {
+            flex: 1;
+            min-width: 220px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+        }
+
+        .doc-result-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .export-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-glass);
+        }
+
+        .export-btn {
+            border: none;
+            color: #fff;
+            padding: 9px 14px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: transform 0.15s, filter 0.2s;
+        }
+
+        .export-btn:hover {
+            filter: brightness(1.12);
+            transform: translateY(-1px);
+        }
+
+        .btn-excel { background: var(--excel-green); }
+        .btn-word { background: var(--word-blue); }
+        .btn-pdf { background: var(--pdf-red); }
+
+        /* Chat Messages */
+        .msg-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .msg-row.user { justify-content: flex-end; }
+        .msg-row.ai { justify-content: flex-start; }
+
+        .msg-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid var(--border-glass);
+            flex-shrink: 0;
+        }
+
+        .ai-badge-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(240, 0, 255, 0.25));
+            border: 1px solid rgba(0, 240, 255, 0.4);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--neon-cyan);
+            flex-shrink: 0;
+        }
+
+        .message {
+            max-width: 78%;
+            padding: 13px 17px;
+            border-radius: 18px;
+            font-size: 0.94rem;
+            line-height: 1.55;
+            word-break: break-word;
+        }
+
+        .message.user {
+            background: var(--user-msg);
+            border-bottom-right-radius: 4px;
+            border: 1px solid rgba(0, 240, 255, 0.35);
+        }
+
+        .message.ai {
+            background: var(--ai-msg);
+            border-bottom-left-radius: 4px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .msg-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 6px;
+            font-size: 0.8rem;
+        }
+
+        .msg-sender { font-weight: 700; color: var(--neon-cyan); }
+        .msg-time { color: var(--text-muted); font-size: 0.74rem; }
+        .msg-content { white-space: pre-wrap; }
+
+        .message img.chat-img {
+            max-width: 100%;
+            border-radius: 14px;
+            margin-top: 8px;
+            display: block;
+        }
+
+        .file-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 240, 255, 0.12);
+            border: 1px solid rgba(0, 240, 255, 0.35);
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 0.86rem;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .msg-actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .mini-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-glass);
+            color: var(--text-muted);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .mini-btn:hover {
+            color: var(--neon-cyan);
+            border-color: var(--neon-cyan);
+        }
+
+        .record-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .record-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .record-cat {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            background: rgba(0, 240, 255, 0.12);
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .file-preview {
+            margin: 0 26px 10px 26px;
+            padding: 8px 14px;
+            background: rgba(0, 240, 255, 0.08);
+            border-radius: 12px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.86rem;
+            border: 1px dashed rgba(0, 240, 255, 0.5);
+        }
+
+        .remove-file-btn {
+            background: rgba(255, 59, 107, 0.2);
+            color: var(--danger);
+            border: 1px solid rgba(255, 59, 107, 0.4);
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .input-area {
+            padding: 16px 26px 20px 26px;
+            border-top: 1px solid var(--border-glass);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.28);
+        }
+
+        textarea {
+            flex-grow: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            padding: 14px 16px;
+            border-radius: 14px;
+            resize: none;
+            height: 52px;
+            font-family: inherit;
+            font-size: 0.95rem;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--neon-cyan);
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, var(--neon-cyan), #00b8ff);
+            color: #050811;
+            border: none;
+            padding: 0 20px;
+            height: 52px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 0.92rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #mic-btn.recording {
+            background: var(--danger);
+            color: #fff;
+            border-color: var(--danger);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: rgba(15, 20, 35, 0.95);
+            border: 1px solid var(--neon-cyan);
+            color: var(--text-main);
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            opacity: 0;
+            transform: translateY(12px);
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(6px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 90;
+        }
+
+        .modal-card {
+            background: #121526;
+            border: 1px solid var(--border-glass);
+            border-radius: 18px;
+            padding: 22px;
+            width: 90%;
+            max-width: 380px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .modal-card input {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            padding: 10px 12px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div class="brand-wrap">
+                <h2>MAK AI Pro</h2>
+                <span id="serverStatus" class="status-badge">Server Connected</span>
+            </div>
+            <div class="header-controls">
+                <div class="profile-wrap" title="Click to change profile picture" onclick="document.getElementById('profileInput').click()">
+                    <img id="headerProfileImg" class="profile-avatar" src="" alt="Profile">
+                    <span class="profile-label">Profile</span>
+                </div>
+                <input type="file" id="profileInput" accept="image/*" style="display: none;" onchange="handleProfileChange(this)">
+
+                <!-- Voice Language & Voice Selectors -->
+                <select id="langSelect" class="voice-ctrl" style="display:none;" aria-label="Voice Language" onchange="syncVoiceLanguage()">
+                    <option value="am-ET">Amharic (am-ET)</option>
+                    <option value="en-US">English (en-US)</option>
+                </select>
+                <select id="voiceSelect" class="voice-ctrl" style="display:none;" aria-label="Voice Selection"></select>
+
+                <button class="icon-btn" onclick="createBackup()">Backup</button>
+                <button class="icon-btn danger" onclick="clearChat()">Clear</button>
+            </div>
+        </header>
+
+        <!-- Dashboard Stats & Activity Graph -->
+        <section class="dashboard-strip">
+            <div class="stat-card">
+                <span class="stat-label">Messages</span>
+                <span id="statMessages" class="stat-value">0</span>
+                <span class="stat-sub">Total history</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Docs & Media</span>
+                <span id="statImages" class="stat-value">0</span>
+                <span class="stat-sub">Excel, Word, PDF, Img</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Organized Info</span>
+                <span id="statRecords" class="stat-value">0</span>
+                <span class="stat-sub">Saved records</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Active Mode</span>
+                <span id="statMode" class="stat-value" style="font-size: 1rem;">Chat</span>
+                <span class="stat-sub">Ready</span>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <span>Activity Trend</span>
+                    <span id="chartPeak" style="color: var(--neon-magenta);">Peak: 0</span>
+                </div>
+                <svg class="chart-svg" viewBox="0 0 180 42" preserveAspectRatio="none">
+                    <defs>
+                        <linearGradient id="chartGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#00f0ff" />
+                            <stop offset="100%" stop-color="#f000ff" />
+                        </linearGradient>
+                    </defs>
+                    <polyline id="activityLine" fill="none" stroke="url(#chartGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="0,34 30,28 60,30 90,18 120,22 150,12 180,16" />
+                </svg>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <div class="mode-tabs">
+            <button class="tab-btn active" onclick="setMode('text', this)">Chat & Search</button>
+            <button class="tab-btn" onclick="setMode('docs', this)">Document Organizer</button>
+            <button class="tab-btn" onclick="setMode('voice', this)">Voice</button>
+            <button class="tab-btn" onclick="setMode('image', this)">Generate Image</button>
+            <button class="tab-btn" onclick="setMode('records', this)">Organized Info</button>
+        </div>
+
+        <!-- Chat Panel -->
+        <div id="chatbox"></div>
+
+        <!-- Dedicated Document Organizer Panel (Excel, Word, PDF) -->
+        <div id="docPanel">
+            <div class="doc-upload-box" onclick="document.getElementById('docFileInput').click()">
+                <h3 style="margin-bottom: 6px;">Upload Excel, Word, or PDF to Organize</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted);" id="docSelectedLabel">Click here to choose a file (.xlsx, .xls, .csv, .pdf, .docx, .doc)</p>
+                <div class="doc-badges">
+                    <span class="fmt-badge" style="color:#4ade80;">Excel (.xlsx / .csv)</span>
+                    <span class="fmt-badge" style="color:#60a5fa;">Word (.docx / .doc)</span>
+                    <span class="fmt-badge" style="color:#f87171;">PDF (.pdf)</span>
+                </div>
+                <input type="file" id="docFileInput" accept=".xlsx,.xls,.csv,.pdf,.doc,.docx,.txt" style="display: none;" onchange="handleDocPanelFile(this)">
+            </div>
+
+            <div class="doc-controls">
+                <input type="text" id="docInstruction" placeholder="Instruction (e.g., Organize into table, summarize key items)..." value="Organize and structure this document clearly into clean rows and columns.">
+                <button class="action-btn" style="height: 44px;" onclick="processDocumentWithAI()">Organize with AI</button>
+            </div>
+
+            <div id="docResultCard" class="doc-result-card" style="display: none;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong style="color: var(--neon-cyan);">Organized Output Preview</strong>
+                    <span style="font-size:0.78rem; color:var(--text-muted);">Ready to download in any format</span>
+                </div>
+                <div id="docOutputText" style="white-space: pre-wrap; font-size: 0.9rem; max-height: 180px; overflow-y: auto; background: rgba(0,0,0,0.25); padding: 12px; border-radius: 10px;"></div>
+                <div class="export-bar">
+                    <button class="export-btn btn-excel" onclick="exportOrganizedData('excel')">Download Excel (.xlsx)</button>
+                    <button class="export-btn btn-word" onclick="exportOrganizedData('word')">Download Word (.doc)</button>
+                    <button class="export-btn btn-pdf" onclick="exportOrganizedData('pdf')">Download PDF (.pdf)</button>
+                    <button class="mini-btn" onclick="openSaveModal(document.getElementById('docOutputText').textContent)">Save to Organized Info</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Organized Records Panel -->
+        <div id="recordsPanel"></div>
+
+        <!-- File Preview in Chat -->
+        <div id="filePreviewArea" class="file-preview"></div>
+
+        <!-- Bottom Input Area -->
+        <div class="input-area" id="inputArea">
+            <textarea id="userInput" placeholder="Ask AI or attach Excel, Word, PDF, or Image..."></textarea>
+            <input type="file" id="mediaInput" accept="image/*,.xlsx,.xls,.csv,.pdf,.doc,.docx,.txt" style="display: none;" onchange="handleFileSelect(this)">
+            <button class="icon-btn" style="height: 52px;" onclick="document.getElementById('mediaInput').click()">Attach File</button>
+            <button id="mic-btn" class="icon-btn" style="height: 52px; display: none;">Mic</button>
+            <button id="sendBtn" onclick="handleSend()" class="action-btn">Send</button>
+        </div>
+    </div>
+
+    <!-- Save Category Modal -->
+    <div id="saveModal" class="modal-backdrop">
+        <div class="modal-card">
+            <h3>Save to Organized Info</h3>
+            <input type="text" id="recordCategoryInput" placeholder="Category (e.g., Finance, Reports, Work)" value="General">
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button class="icon-btn" onclick="closeSaveModal()">Cancel</button>
+                <button class="action-btn" style="height: 38px; padding: 0 16px;" onclick="confirmSaveRecord()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const API_BASE = window.location.origin.startsWith('http')
+            ? window.location.origin
+            : 'http://localhost:3000';
+
+        const DEFAULT_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+                <rect width="80" height="80" rx="40" fill="#182038"/>
+                <circle cx="40" cy="30" r="14" fill="#00f0ff"/>
+                <path d="M16 68 C18 52, 62 52, 64 68" fill="#f000ff"/>
+            </svg>
+        `);
+
+        let currentMode = 'text';
+        let selectedFileBase64 = null;
+        let selectedFileMimeType = null;
+        let selectedFileName = null;
+
+        let docPanelFileBase64 = null;
+        let docPanelFileMimeType = null;
+        let docPanelFileName = null;
+        let lastOrganizedText = '';
+
+        let chatHistory = [];
+        let organizedRecords = [];
+        let pendingRecordContent = '';
+        let isSending = false;
+        let userAvatar = localStorage.getItem('mak_ai_profile_pic') || DEFAULT_AVATAR;
+
+        const chatbox = document.getElementById('chatbox');
+        const recordsPanel = document.getElementById('recordsPanel');
+        const docPanel = document.getElementById('docPanel');
+        const inputArea = document.getElementById('inputArea');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const micBtn = document.getElementById('mic-btn');
+        const langSelect = document.getElementById('langSelect');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const filePreviewArea = document.getElementById('filePreviewArea');
+        const mediaInput = document.getElementById('mediaInput');
+        const serverStatus = document.getElementById('serverStatus');
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const toastEl = document.getElementById('toast');
+        const saveModal = document.getElementById('saveModal');
+        const recordCategoryInput = document.getElementById('recordCategoryInput');
+        const headerProfileImg = document.getElementById('headerProfileImg');
+
+        function applyProfileAvatar() {
+            headerProfileImg.src = userAvatar;
+            document.querySelectorAll('.user-msg-avatar').forEach(img => img.src = userAvatar);
+        }
+
+        window.handleProfileChange = function(input) {
+            if (!input.files || !input.files[0]) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                userAvatar = e.target.result;
+                localStorage.setItem('mak_ai_profile_pic', userAvatar);
+                applyProfileAvatar();
+                showToast('Profile picture updated.');
+            };
+            reader.readAsDataURL(input.files[0]);
+            input.value = '';
+        };
+
+        function updateDashboardStats() {
+            const totalMsgs = chatHistory.length;
+            const totalMedia = chatHistory.filter(m => m.isMedia).length;
+            const totalRecs = organizedRecords.length;
+
+            document.getElementById('statMessages').textContent = totalMsgs;
+            document.getElementById('statImages').textContent = totalMedia;
+            document.getElementById('statRecords').textContent = totalRecs;
+
+            const labels = { text: 'Chat', docs: 'Docs AI', voice: 'Voice', image: 'Image', records: 'Records' };
+            document.getElementById('statMode').textContent = labels[currentMode] || 'Chat';
+
+            const buckets = [2, 4, 3, 6, 5, Math.max(2, totalMsgs % 8 + 2), Math.max(3, (totalMsgs + totalMedia) % 9 + 2)];
+            const maxVal = Math.max(...buckets);
+            document.getElementById('chartPeak').textContent = `Peak: ${maxVal}`;
+            const pts = buckets.map((val, idx) => {
+                const x = Math.round((idx / (buckets.length - 1)) * 180);
+                const y = Math.round(36 - ((val / maxVal) * 28));
+                return `${x},${y}`;
+            }).join(' ');
+            document.getElementById('activityLine').setAttribute('points', pts);
+        }
+
+        function showToast(message) {
+            toastEl.textContent = message;
+            toastEl.classList.add('show');
+            clearTimeout(toastEl._timer);
+            toastEl._timer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+        }
+
+        function formatTime(isoString) {
+            const d = isoString ? new Date(isoString) : new Date();
+            return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /* =========================================================
+           VOICE LANGUAGE & SPEECH RECOGNITION / SYNTHESIS
+           ========================================================= */
+        function getActiveLang() {
+            return (langSelect && langSelect.value) || 'am-ET';
+        }
+
+        function populateVoices() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            const targetPrefix = getActiveLang().slice(0, 2).toLowerCase();
+            voiceSelect.innerHTML = '';
+
+            voices.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.name;
+                opt.textContent = `${v.name} (${v.lang})`;
+                if (v.lang.toLowerCase().startsWith(targetPrefix)) {
+                    opt.selected = true;
+                }
+                voiceSelect.appendChild(opt);
+            });
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let isRecording = false;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.lang = getActiveLang();
+
+            recognition.onstart = () => {
+                isRecording = true;
+                micBtn.classList.add('recording');
+                userInput.placeholder = `Listening (${getActiveLang()})...`;
+            };
+
+            recognition.onend = () => {
+                isRecording = false;
+                micBtn.classList.remove('recording');
+                userInput.placeholder = 'Press Mic or speak...';
+            };
+
+            recognition.onresult = (e) => {
+                userInput.value = e.results[0][0].transcript;
+                handleSend();
+            };
+
+            micBtn.onclick = () => {
+                recognition.lang = getActiveLang();
+                if (isRecording) recognition.stop();
+                else recognition.start();
+            };
+        } else {
+            micBtn.onclick = () => showToast('Speech recognition is not supported in this browser.');
+        }
+
+        window.syncVoiceLanguage = function() {
+            const lang = getActiveLang();
+            if (recognition) recognition.lang = lang;
+            populateVoices();
+            showToast(`Voice language: ${lang}`);
+        };
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = populateVoices;
+            populateVoices();
+        }
+
+        function speak(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const cleanText = String(text || '').replace(/[*#`|]/g, ' ');
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = getActiveLang();
+            const voices = window.speechSynthesis.getVoices();
+            if (voiceSelect.value) {
+                const chosen = voices.find(v => v.name === voiceSelect.value);
+                if (chosen) utterance.voice = chosen;
+            }
+            window.speechSynthesis.speak(utterance);
+        }
+
+        window.setMode = function(mode, btnEl) {
+            currentMode = mode;
+            tabBtns.forEach(btn => btn.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+
+            chatbox.style.display = 'none';
+            recordsPanel.style.display = 'none';
+            docPanel.style.display = 'none';
+            inputArea.style.display = 'none';
+            micBtn.style.display = 'none';
+            langSelect.style.display = 'none';
+            voiceSelect.style.display = 'none';
+
+            if (mode === 'records') {
+                recordsPanel.style.display = 'flex';
+                renderRecords();
+            } else if (mode === 'docs') {
+                docPanel.style.display = 'flex';
+            } else {
+                chatbox.style.display = 'flex';
+                inputArea.style.display = 'flex';
+                if (mode === 'voice') {
+                    micBtn.style.display = 'inline-flex';
+                    langSelect.style.display = 'inline-block';
+                    voiceSelect.style.display = 'inline-block';
+                    populateVoices();
+                    userInput.placeholder = 'Press Mic or speak...';
+                } else if (mode === 'image') {
+                    userInput.placeholder = 'Describe the image you want to generate...';
+                } else {
+                    userInput.placeholder = 'Ask AI or attach Excel, Word, PDF, or Image...';
+                }
+            }
+            updateDashboardStats();
+        };
+
+        /* =========================================================
+           DOCUMENT ORGANIZER & MULTI-FORMAT EXPORT (EXCEL/WORD/PDF)
+           ========================================================= */
+        window.handleDocPanelFile = function(input) {
+            if (!input.files || !input.files[0]) return;
+            const file = input.files[0];
+            docPanelFileName = file.name;
+            docPanelFileMimeType = file.type || 'application/octet-stream';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                docPanelFileBase64 = e.target.result.split(',')[1];
+                document.getElementById('docSelectedLabel').innerHTML =
+                    `Selected: <strong style="color:var(--neon-cyan)">${escapeHtml(file.name)}</strong> (${(file.size / 1024).toFixed(1)} KB)`;
+                showToast(`Loaded ${file.name}`);
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.processDocumentWithAI = async function() {
+            const instruction = document.getElementById('docInstruction').value.trim();
+            if (!docPanelFileBase64 && !instruction) {
+                showToast('Please select an Excel, Word, or PDF file first.');
+                return;
+            }
+
+            const resultCard = document.getElementById('docResultCard');
+            const outputBox = document.getElementById('docOutputText');
+            resultCard.style.display = 'flex';
+            outputBox.textContent = 'Analyzing and organizing your document...';
+
+            try {
+                const res = await fetch(`${API_BASE}/api/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt: `File: ${docPanelFileName || 'Document'}\nTask: ${instruction}\nFormat the response clearly using structured tables (pipe-separated | Col1 | Col2 |) or bullet points so it can be exported cleanly to Excel, Word, and PDF.`,
+                        fileBase64: docPanelFileBase64,
+                        fileMimeType: docPanelFileMimeType,
+                        fileName: docPanelFileName,
+                        preferredLang: getActiveLang()
+                    })
+                });
+                const data = await res.json();
+                lastOrganizedText = data.text || 'No organized content returned.';
+                outputBox.textContent = lastOrganizedText;
+                showToast('Document organized! Ready to download.');
+            } catch {
+                outputBox.textContent = 'Server connection error while organizing document.';
+                showToast('Server error.');
+            }
+        };
+
+        function parseTextToRows(text) {
+            const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
+            const rows = [];
+            lines.forEach(line => {
+                if (/^\|?[\s\-:|]+\|?$/.test(line) && line.includes('-')) return;
+                if (line.includes('|')) {
+                    const cells = line.split('|').map(c => c.trim()).filter((c, i, arr) => !(i === 0 && c === '') && !(i === arr.length - 1 && c === ''));
+                    if (cells.length) rows.push(cells);
+                } else if (line.includes('\t')) {
+                    rows.push(line.split('\t').map(c => c.trim()));
+                } else {
+                    rows.push([line.replace(/^[-*•]\s*/, '')]);
+                }
+            });
+            return rows.length ? rows : [['Organized Content'], [text]];
+        }
+
+        window.exportOrganizedData = function(format, customText = null) {
+            const content = customText || lastOrganizedText;
+            if (!content) {
+                showToast('No organized content available to export.');
+                return;
+            }
+            const baseName = (docPanelFileName ? docPanelFileName.replace(/\.[^/.]+$/, '') : 'MAK-AI-Organized') + '-' + Date.now();
+
+            if (format === 'excel') {
+                if (typeof XLSX === 'undefined') {
+                    showToast('Excel library not loaded.');
+                    return;
+                }
+                const rows = parseTextToRows(content);
+                const ws = XLSX.utils.aoa_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Organized Data');
+                XLSX.writeFile(wb, `${baseName}.xlsx`);
+                showToast('Downloaded Excel (.xlsx) file.');
+            } else if (format === 'word') {
+                const htmlDoc = `
+                    <html xmlns:o='urn:schemas-microsoft-com:office:office'
+                          xmlns:w='urn:schemas-microsoft-com:office:word'
+                          xmlns='http://www.w3.org/TR/REC-html40'>
+                    <head><meta charset='utf-8'><title>Organized Document</title></head>
+                    <body style="font-family: Calibri, Arial, sans-serif; line-height: 1.5;">
+                        <h2>MAK AI Pro - Organized Document</h2>
+                        <pre style="font-family: Calibri, Arial, sans-serif; white-space: pre-wrap;">${escapeHtml(content)}</pre>
+                    </body></html>
+                `;
+                const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${baseName}.doc`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Downloaded Word (.doc) file.');
+            } else if (format === 'pdf') {
+                const printWin = window.open('', '_blank');
+                if (!printWin) {
+                    showToast('Allow popups to export PDF.');
+                    return;
+                }
+                printWin.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>${escapeHtml(baseName)}</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; padding: 32px; color: #111; line-height: 1.6; }
+                            h1 { font-size: 18px; border-bottom: 2px solid #00aacc; padding-bottom: 8px; }
+                            pre { white-space: pre-wrap; font-family: inherit; font-size: 13px; }
+                        </style>
+                    </head>
+                    <body>
+                        <h1>MAK AI Pro - Organized Document</h1>
+                        <pre>${escapeHtml(content)}</pre>
+                        <script>window.onload = () => { window.print(); };<\/script>
+                    </body>
+                    </html>
+                `);
+                printWin.document.close();
+                showToast('Opened PDF Print/Save dialog.');
+            }
+        };
+
+        /* =========================================================
+           CHAT ATTACHMENTS & MESSAGING
+           ========================================================= */
+        window.handleFileSelect = function(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                selectedFileName = file.name;
+                selectedFileMimeType = file.type || 'application/octet-stream';
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    selectedFileBase64 = e.target.result.split(',')[1];
+                    filePreviewArea.innerHTML = `
+                        <span>Attached: <strong>${escapeHtml(file.name)}</strong></span>
+                        <button class="remove-file-btn" title="Remove file" onclick="clearAttachment()">&times;</button>
+                    `;
+                    filePreviewArea.style.display = 'flex';
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        window.clearAttachment = function() {
+            selectedFileBase64 = null;
+            selectedFileMimeType = null;
+            selectedFileName = null;
+            mediaInput.value = '';
+            filePreviewArea.style.display = 'none';
+        };
+
+        function openSaveModal(content) {
+            pendingRecordContent = content;
+            recordCategoryInput.value = 'General';
+            saveModal.style.display = 'flex';
+            recordCategoryInput.focus();
+        }
+
+        window.closeSaveModal = function() {
+            saveModal.style.display = 'none';
+            pendingRecordContent = '';
+        };
+
+        window.confirmSaveRecord = async function() {
+            const category = recordCategoryInput.value.trim() || 'General';
+            const content = pendingRecordContent;
+            closeSaveModal();
+            try {
+                const res = await fetch(`${API_BASE}/api/records`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ category, content })
+                });
+                const data = await res.json();
+                if (data.ok && data.record) {
+                    organizedRecords.unshift(data.record);
+                    updateDashboardStats();
+                    showToast('Saved to Organized Info.');
+                }
+            } catch {
+                showToast('Could not save record to server.');
+            }
+        };
+
+        function renderMessageElement(msg, saveToServer = false) {
+            const timestamp = msg.timestamp || new Date().toISOString();
+            const isUser = msg.role === 'user';
+
+            const rowDiv = document.createElement('div');
+            rowDiv.classList.add('msg-row', isUser ? 'user' : 'ai');
+
+            if (!isUser) {
+                const aiAv = document.createElement('div');
+                aiAv.className = 'ai-badge-avatar';
+                aiAv.textContent = 'AI';
+                rowDiv.appendChild(aiAv);
+            }
+
+            const msgDiv = document.createElement('div');
+            msgDiv.classList.add('message', isUser ? 'user' : 'ai');
+
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'msg-header';
+            headerDiv.innerHTML = `
+                <span class="msg-sender">${escapeHtml(msg.sender)}</span>
+                <span class="msg-time">${formatTime(timestamp)}</span>
+            `;
+            msgDiv.appendChild(headerDiv);
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'msg-content';
+
+            if (msg.isMedia && msg.mimeType && msg.mimeType.startsWith('image/')) {
+                const img = document.createElement('img');
+                img.className = 'chat-img';
+                img.src = `data:${msg.mimeType};base64,${msg.text}`;
+                img.alt = 'Attached or generated image';
+                contentDiv.appendChild(img);
+
+                const actionsDiv = document.createElement('div');
+                actionsDiv.className = 'msg-actions';
+                const dlBtn = document.createElement('button');
+                dlBtn.className = 'mini-btn';
+                dlBtn.textContent = 'Download Image';
+                dlBtn.onclick = () => {
+                    const a = document.createElement('a');
+                    a.href = img.src;
+                    a.download = `mak-ai-${Date.now()}.png`;
+                    a.click();
+                };
+                actionsDiv.appendChild(dlBtn);
+                msgDiv.appendChild(contentDiv);
+                msgDiv.appendChild(actionsDiv);
+            } else if (msg.isMedia) {
+                const chip = document.createElement('div');
+                chip.className = 'file-chip';
+                chip.textContent = `Document: ${msg.fileName || 'Attached File'}`;
+                contentDiv.appendChild(chip);
+                msgDiv.appendChild(contentDiv);
+            } else {
+                contentDiv.textContent = msg.text;
+                msgDiv.appendChild(contentDiv);
+
+                if (msg.text && msg.text !== 'Thinking...') {
+                    const actionsDiv = document.createElement('div');
+                    actionsDiv.className = 'msg-actions';
+
+                    const copyBtn = document.createElement('button');
+                    copyBtn.className = 'mini-btn';
+                    copyBtn.textContent = 'Copy';
+                    copyBtn.onclick = () => {
+                        navigator.clipboard.writeText(msg.text);
+                        showToast('Copied to clipboard.');
+                    };
+                    actionsDiv.appendChild(copyBtn);
+
+                    if (!isUser) {
+                        const xlsxBtn = document.createElement('button');
+                        xlsxBtn.className = 'mini-btn';
+                        xlsxBtn.textContent = 'Excel (.xlsx)';
+                        xlsxBtn.onclick = () => exportOrganizedData('excel', msg.text);
+                        actionsDiv.appendChild(xlsxBtn);
+
+                        const wordBtn = document.createElement('button');
+                        wordBtn.className = 'mini-btn';
+                        wordBtn.textContent = 'Word (.doc)';
+                        wordBtn.onclick = () => exportOrganizedData('word', msg.text);
+                        actionsDiv.appendChild(wordBtn);
+
+                        const pdfBtn = document.createElement('button');
+                        pdfBtn.className = 'mini-btn';
+                        pdfBtn.textContent = 'PDF';
+                        pdfBtn.onclick = () => exportOrganizedData('pdf', msg.text);
+                        actionsDiv.appendChild(pdfBtn);
+
+                        const saveBtn = document.createElement('button');
+                        saveBtn.className = 'mini-btn';
+                        saveBtn.textContent = 'Save Info';
+                        saveBtn.onclick = () => openSaveModal(msg.text);
+                        actionsDiv.appendChild(saveBtn);
+                    }
+
+                    msgDiv.appendChild(actionsDiv);
+                }
+            }
+
+            rowDiv.appendChild(msgDiv);
+
+            if (isUser) {
+                const userAv = document.createElement('img');
+                userAv.className = 'msg-avatar user-msg-avatar';
+                userAv.src = userAvatar;
+                userAv.alt = 'You';
+                rowDiv.appendChild(userAv);
+            }
+
+            chatbox.appendChild(rowDiv);
+            chatbox.scrollTop = chatbox.scrollHeight;
+
+            if (saveToServer) {
+                const payload = { ...msg, timestamp };
+                chatHistory.push(payload);
+                updateDashboardStats();
+                fetch(`${API_BASE}/api/messages`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).catch(() => {});
+            }
+        }
+
+        window.deleteRecord = async function(id) {
+            try {
+                await fetch(`${API_BASE}/api/records/${id}`, { method: 'DELETE' });
+                organizedRecords = organizedRecords.filter(r => String(r.id) !== String(id));
+                renderRecords();
+                updateDashboardStats();
+                showToast('Record deleted.');
+            } catch {
+                showToast('Failed to delete record.');
+            }
+        };
+
+        function renderRecords() {
+            recordsPanel.innerHTML = '';
+            if (!organizedRecords.length) {
+                recordsPanel.innerHTML = `<div class="record-card"><div>No organized records yet. Save any AI reply or organized document here.</div></div>`;
+                return;
+            }
+            organizedRecords.forEach(r => {
+                const card = document.createElement('div');
+                card.className = 'record-card';
+                card.innerHTML = `
+                    <div class="record-top">
+                        <span class="record-cat">${escapeHtml(r.category)}</span>
+                        <button class="icon-btn danger" style="padding:4px 10px;" onclick="deleteRecord('${escapeHtml(r.id)}')">Delete</button>
+                    </div>
+                    <div style="white-space: pre-wrap; font-size: 0.92rem;">${escapeHtml(r.content)}</div>
+                `;
+                recordsPanel.appendChild(card);
+            });
+        }
+
+        window.createBackup = async function() {
+            try {
+                const res = await fetch(`${API_BASE}/api/backup`, { method: 'POST' });
+                const data = await res.json();
+                showToast(data.ok ? `Backup created: ${data.backupFile}` : 'Backup failed.');
+            } catch {
+                showToast('Server backup unreachable.');
+            }
+        };
+
+        window.clearChat = async function() {
+            if (!confirm('Clear all chat messages?')) return;
+            chatbox.innerHTML = '';
+            chatHistory = [];
+            updateDashboardStats();
+            await fetch(`${API_BASE}/api/messages`, { method: 'DELETE' }).catch(() => {});
+            showToast('Chat cleared.');
+        };
+
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+            }
+        });
+
+        window.handleSend = async function() {
+            if (isSending) return;
+            const text = userInput.value.trim();
+            const fileBase64 = selectedFileBase64;
+            const fileMimeType = selectedFileMimeType;
+            const fileName = selectedFileName;
+
+            if (!text && !fileBase64) return;
+
+            isSending = true;
+            sendBtn.disabled = true;
+
+            if (fileBase64) {
+                renderMessageElement({
+                    sender: 'You',
+                    role: 'user',
+                    text: fileMimeType.startsWith('image/') ? fileBase64 : fileName,
+                    fileName,
+                    isMedia: true,
+                    mimeType: fileMimeType
+                }, true);
+            }
+            if (text) {
+                renderMessageElement({ sender: 'You', role: 'user', text }, true);
+            }
+
+            userInput.value = '';
+            clearAttachment();
+
+            const thinkingRow = document.createElement('div');
+            thinkingRow.classList.add('msg-row', 'ai');
+            thinkingRow.innerHTML = `
+                <div class="ai-badge-avatar">AI</div>
+                <div class="message ai">
+                    <div class="msg-header"><span class="msg-sender">MAK AI</span></div>
+                    <div class="msg-content">Thinking...</div>
+                </div>
+            `;
+            chatbox.appendChild(thinkingRow);
+            chatbox.scrollTop = chatbox.scrollHeight;
+
+            try {
+                if (currentMode === 'image') {
+                    const res = await fetch(`${API_BASE}/api/image`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ prompt: text })
+                    });
+                    const data = await res.json();
+                    chatbox.removeChild(thinkingRow);
+                    if (data.imageBase64) {
+                        renderMessageElement({
+                            sender: 'MAK AI',
+                            role: 'ai',
+                            text: data.imageBase64,
+                            isMedia: true,
+                            mimeType: data.mimeType || 'image/jpeg'
+                        }, true);
+                    } else {
+                        renderMessageElement({ sender: 'MAK AI', role: 'ai', text: 'Failed to generate image.' }, true);
+                    }
+                } else {
+                    const res = await fetch(`${API_BASE}/api/chat`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            prompt: text || `Organize the attached file: ${fileName}`,
+                            fileBase64,
+                            fileMimeType,
+                            fileName,
+                            preferredLang: getActiveLang(),
+                            history: chatHistory.filter(m => !m.isMedia)
+                        })
+                    });
+                    const data = await res.json();
+                    chatbox.removeChild(thinkingRow);
+                    const reply = data.text || 'No response received.';
+                    renderMessageElement({ sender: 'MAK AI', role: 'ai', text: reply }, true);
+                    if (currentMode === 'voice') speak(reply);
+                }
+            } catch {
+                chatbox.removeChild(thinkingRow);
+                renderMessageElement({ sender: 'MAK AI', role: 'ai', text: 'Server connection error.' }, false);
+            } finally {
+                isSending = false;
+                sendBtn.disabled = false;
+            }
+        };
+
+        async function loadFromServer() {
+            try {
+                const res = await fetch(`${API_BASE}/api/state`);
+                const data = await res.json();
+                serverStatus.textContent = 'Server Connected';
+                serverStatus.classList.remove('offline');
+                chatHistory = data.messages || [];
+                organizedRecords = data.organizedRecords || [];
+                chatbox.innerHTML = '';
+                chatHistory.forEach(m => renderMessageElement(m, false));
+                updateDashboardStats();
+            } catch {
+                serverStatus.textContent = 'Server Offline';
+                serverStatus.classList.add('offline');
+                updateDashboardStats();
+            }
+        }
+
+        applyProfileAvatar();
+        updateDashboardStats();
+        loadFromServer();
+    </script>
+</body>
+</html>
